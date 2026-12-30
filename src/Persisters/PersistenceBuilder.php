@@ -76,13 +76,12 @@ final class PersistenceBuilder
      */
     public function build(Closure $callback): array
     {
-        $previous                 = $this->writtenCollections;
         $this->writtenCollections = [];
 
         try {
             return [$callback(), $this->writtenCollections];
         } finally {
-            $this->writtenCollections = $previous;
+            $this->writtenCollections = null;
         }
     }
 
