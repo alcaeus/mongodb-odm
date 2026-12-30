@@ -8,6 +8,10 @@ use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ODM\MongoDB\Hydrator\HydratorFactory;
 use Doctrine\ODM\MongoDB\LockException;
 use Doctrine\ODM\MongoDB\Mapping\ClassMetadata;
+use Doctrine\ODM\MongoDB\Persisters\Write\DeleteOne;
+use Doctrine\ODM\MongoDB\Persisters\Write\InsertMany;
+use Doctrine\ODM\MongoDB\Persisters\Write\UpdateOne;
+use Doctrine\ODM\MongoDB\Persisters\Write\WriteExecutor;
 use Doctrine\ODM\MongoDB\Query\CriteriaMerger;
 use Doctrine\ODM\MongoDB\Query\CriteriaPreparer;
 use Doctrine\ODM\MongoDB\Types\Versionable;
@@ -68,6 +72,8 @@ final class DocumentPersister
 
     private CollectionPersister $cp;
 
+    private WriteExecutor $executor;
+
     /** @phpstan-var CriteriaPreparer<T> */
     private CriteriaPreparer $criteriaPreparer;
 
@@ -90,6 +96,7 @@ final class DocumentPersister
     ) {
         $this->cm                   = $cm ?: new CriteriaMerger();
         $this->cp                   = $this->uow->getCollectionPersister();
+        $this->executor             = new WriteExecutor();
         $this->criteriaPreparer     = new CriteriaPreparer($this->dm, $this->pb, $this->class, $this->cm);
         $this->collectionLoader     = new CollectionLoader($this->dm, $this->uow, $this->hydratorFactory, $this->criteriaPreparer, $this->cm);
         $this->shardKeyQueryBuilder = new ShardKeyQueryBuilder($this->dm, $this->uow, $this->class, $this->criteriaPreparer);
@@ -187,7 +194,8 @@ final class DocumentPersister
         $inserts = [];
         $options = $this->getWriteOptions($options);
         foreach ($this->queuedInserts as $oid => $document) {
-            $data = $this->pb->prepareInsertData($document);
+            [$data, $collections] = $this->pb->build(fn () => $this->pb->prepareInsertData($document));
+            $this->uow->unscheduleWrittenCollections($collections);
 
             // Set the initial version for each insert
             if ($this->class->isVersioned) {
@@ -208,7 +216,7 @@ final class DocumentPersister
 
         try {
             assert($this->collection instanceof Collection);
-            $this->collection->insertMany($inserts, $options);
+            $this->executor->insertMany(new InsertMany($this->collection, $inserts, $options));
         } catch (DriverException $e) {
             $this->queuedInserts = [];
 
@@ -265,7 +273,8 @@ final class DocumentPersister
         $options['upsert'] = true;
         $criteria          = $this->shardKeyQueryBuilder->getQueryForDocument($document);
 
-        $data = $this->pb->prepareUpsertData($document);
+        [$data, $collections] = $this->pb->build(fn () => $this->pb->prepareUpsertData($document));
+        $this->uow->unscheduleWrittenCollections($collections);
 
         // Set the initial version for each upsert
         if ($this->class->isVersioned) {
@@ -316,7 +325,7 @@ final class DocumentPersister
 
         assert($this->collection instanceof Collection);
         try {
-            $this->collection->updateOne($criteria, $data, $options);
+            $this->executor->updateOne(new UpdateOne($this->collection, $criteria, $data, $options));
 
             return;
         } catch (BulkWriteException $e) {
@@ -325,7 +334,7 @@ final class DocumentPersister
             }
         }
 
-        $this->collection->updateOne($criteria, ['$set' => new stdClass()], $options);
+        $this->executor->updateOne(new UpdateOne($this->collection, $criteria, ['$set' => new stdClass()], $options));
     }
 
     /**
@@ -337,7 +346,8 @@ final class DocumentPersister
      */
     public function update(object $document, array $options = []): void
     {
-        $update = $this->pb->prepareUpdateData($document);
+        [$update, $collections] = $this->pb->build(fn () => $this->pb->prepareUpdateData($document));
+        $this->uow->unscheduleWrittenCollections($collections);
 
         $query = $this->shardKeyQueryBuilder->getQueryForDocument($document);
 
@@ -379,7 +389,7 @@ final class DocumentPersister
             $options = $this->getWriteOptions($options);
 
             assert($this->collection instanceof Collection);
-            $result = $this->collection->updateOne($query, $update, $options);
+            $result = $this->executor->updateOne(new UpdateOne($this->collection, $query, $update, $options));
 
             if (($this->class->isVersioned || $this->class->isLockable) && $result->getModifiedCount() !== 1) {
                 throw LockException::lockFailed($document);
@@ -420,7 +430,7 @@ final class DocumentPersister
         $options = $this->getWriteOptions($options);
 
         assert($this->collection instanceof Collection);
-        $result = $this->collection->deleteOne($query, $options);
+        $result = $this->executor->deleteOne(new DeleteOne($this->collection, $query, $options));
 
         if (($this->class->isVersioned || $this->class->isLockable) && ! $result->getDeletedCount()) {
             throw LockException::lockFailed($document);
