@@ -19,7 +19,10 @@ use InvalidArgumentException;
 use MongoDB\BSON\ObjectId;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;
+use MongoDB\DeleteResult;
 use MongoDB\Driver\WriteConcern;
+use MongoDB\InsertManyResult;
+use MongoDB\UpdateResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionProperty;
 use SortDirection;
@@ -674,6 +677,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('insertMany')
+            ->willReturn($this->createMock(InsertManyResult::class))
             ->with($this->isType('array'), $this->logicalAnd($this->arrayHasKey('writeConcern'), $this->containsEqual(new WriteConcern($writeConcern))));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -695,6 +699,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('insertMany')
+            ->willReturn($this->createMock(InsertManyResult::class))
             ->with($this->isType('array'), $this->logicalNot($this->arrayHasKey('writeConcern')));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -716,6 +721,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('updateOne')
+            ->willReturn($this->createMock(UpdateResult::class))
             ->with($this->isType('array'), $this->isType('array'), $this->logicalAnd($this->arrayHasKey('writeConcern'), $this->containsEqual(new WriteConcern($writeConcern))));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -738,6 +744,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('updateOne')
+            ->willReturn($this->createMock(UpdateResult::class))
             ->with($this->isType('array'), $this->logicalNot($this->arrayHasKey('writeConcern')));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -760,6 +767,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('deleteOne')
+            ->willReturn($this->createMock(DeleteResult::class))
             ->with($this->isType('array'), $this->logicalAnd($this->arrayHasKey('writeConcern'), $this->containsEqual(new WriteConcern($writeConcern))));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -784,6 +792,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('deleteOne')
+            ->willReturn($this->createMock(DeleteResult::class))
             ->with($this->isType('array'), $this->logicalNot($this->arrayHasKey('writeConcern')));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -807,6 +816,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('insertMany')
+            ->willReturn($this->createMock(InsertManyResult::class))
             ->with($this->isType('array'), $this->equalTo(['writeConcern' => new WriteConcern(0)]));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -829,6 +839,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('insertMany')
+            ->willReturn($this->createMock(InsertManyResult::class))
             ->with($this->isType('array'), $this->logicalNot($this->arrayHasKey('writeConcern')));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
@@ -851,6 +862,7 @@ class DocumentPersisterTest extends BaseTestCase
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->once())
             ->method('insertMany')
+            ->willReturn($this->createMock(InsertManyResult::class))
             ->with($this->isType('array'), $this->equalTo(['writeConcern' => new WriteConcern(0)]));
 
         $reflectionProperty = new ReflectionProperty($documentPersister, 'collection');
