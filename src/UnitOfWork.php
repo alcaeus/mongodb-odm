@@ -3107,6 +3107,8 @@ final class UnitOfWork implements PropertyChangedListener
     /**
      * Creates a document. Used for reconstitution of documents during hydration.
      *
+     * @deprecated since 2.19, use {@see DocumentManager::getOrCreateDocument()} instead
+     *
      * @param class-string<T>      $className
      * @param array<string, mixed> $data
      * @param T|null               $document
@@ -3117,6 +3119,31 @@ final class UnitOfWork implements PropertyChangedListener
      * @template T of object
      */
     public function getOrCreateDocument(string $className, array $data, array &$hints = [], ?object $document = null): object
+    {
+        trigger_deprecation(
+            'doctrine/mongodb-odm',
+            '2.19',
+            '"%s()" is deprecated, use "%s::getOrCreateDocument()" instead.',
+            __METHOD__,
+            DocumentManager::class,
+        );
+
+        return $this->createOrUpdateManagedDocument($className, $data, $hints, $document);
+    }
+
+    /**
+     * @internal
+     *
+     * @param class-string<T>      $className
+     * @param array<string, mixed> $data
+     * @param T|null               $document
+     * @phpstan-param Hints                $hints
+     *
+     * @return T
+     *
+     * @template T of object
+     */
+    public function createOrUpdateManagedDocument(string $className, array $data, array &$hints = [], ?object $document = null): object
     {
         $class = $this->dm->getClassMetadata($className);
 

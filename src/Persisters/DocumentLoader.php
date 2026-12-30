@@ -213,6 +213,6 @@ final class DocumentLoader
             $this->uow->registerManaged($document, $id, $result);
         }
 
-        return $this->uow->getOrCreateDocument($this->class->name, $result, $hints, $document);
+        return $this->uow->createOrUpdateManagedDocument($this->class->name, $result, $hints, $document);
     }
 }

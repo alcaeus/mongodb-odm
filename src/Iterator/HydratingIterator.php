@@ -89,6 +89,6 @@ final class HydratingIterator implements Iterator
      */
     private function hydrate(?array $document): ?object
     {
-        return $document !== null ? $this->unitOfWork->getOrCreateDocument($this->class->name, $document, $this->unitOfWorkHints) : null;
+        return $document !== null ? $this->unitOfWork->createOrUpdateManagedDocument($this->class->name, $document, $this->unitOfWorkHints) : null;
     }
 }

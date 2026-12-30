@@ -31,6 +31,11 @@ changed, for anyone calling it directly despite the annotation:
   replacing it with `[]` — so `isset()`-style checks against the internal
   changeset map now see it as absent afterwards rather than present-but-empty.
 
+## `UnitOfWork::getOrCreateDocument()` is deprecated
+
+Use the new `DocumentManager::getOrCreateDocument()` method, which takes the
+same arguments.
+
 ## Flushing again after a failed flush
 
 The `DocumentManager` stays usable after `flush()` throws, and several ways of

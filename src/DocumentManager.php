@@ -660,6 +660,27 @@ class DocumentManager implements ObjectManager
     }
 
     /**
+     * Turns data as stored in the database into a document, for example the
+     * result of a query run with the driver. Unless the data has no identifier
+     * to manage it by, the document is managed by this DocumentManager. If it
+     * already is, the existing instance is returned and keeps its values,
+     * except when the refresh hint is given.
+     *
+     * @param class-string<T>      $className
+     * @param array<string, mixed> $data
+     * @param array<int, mixed>    $hints     Query hints, see the constants in {@see Query\Query}
+     * @param T|null               $document  An instance to hydrate instead of creating one
+     *
+     * @return T
+     *
+     * @template T of object
+     */
+    public function getOrCreateDocument(string $className, array $data, array &$hints = [], ?object $document = null): object
+    {
+        return $this->unitOfWork->createOrUpdateManagedDocument($className, $data, $hints, $document);
+    }
+
+    /**
      * Gets a partial reference to the document identified by the given type and identifier
      * without actually loading it, if the document is not yet loaded.
      *

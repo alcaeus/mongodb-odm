@@ -220,7 +220,7 @@ final class Query implements IterableResult
                 $this->query['type'] === self::TYPE_FIND_AND_REMOVE) &&
             is_array($results) && isset($results['_id'])
         ) {
-            $results = $uow->getOrCreateDocument($this->class->name, $results, $this->unitOfWorkHints);
+            $results = $uow->createOrUpdateManagedDocument($this->class->name, $results, $this->unitOfWorkHints);
 
             if (! empty($this->primers)) {
                 $referencePrimer = new ReferencePrimer($this->dm, $uow);
