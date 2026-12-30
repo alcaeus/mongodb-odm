@@ -8,10 +8,6 @@ use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ODM\MongoDB\Hydrator\HydratorFactory;
 use Doctrine\ODM\MongoDB\LockException;
 use Doctrine\ODM\MongoDB\Mapping\ClassMetadata;
-use Doctrine\ODM\MongoDB\Persisters\Write\DeleteOne;
-use Doctrine\ODM\MongoDB\Persisters\Write\InsertMany;
-use Doctrine\ODM\MongoDB\Persisters\Write\UpdateOne;
-use Doctrine\ODM\MongoDB\Persisters\Write\WriteExecutor;
 use Doctrine\ODM\MongoDB\Query\CriteriaMerger;
 use Doctrine\ODM\MongoDB\Query\CriteriaPreparer;
 use Doctrine\ODM\MongoDB\Types\Versionable;
@@ -72,8 +68,6 @@ final class DocumentPersister
 
     private CollectionPersister $cp;
 
-    private WriteExecutor $executor;
-
     /** @phpstan-var CriteriaPreparer<T> */
     private CriteriaPreparer $criteriaPreparer;
 
@@ -96,7 +90,6 @@ final class DocumentPersister
     ) {
         $this->cm                   = $cm ?: new CriteriaMerger();
         $this->cp                   = $this->uow->getCollectionPersister();
-        $this->executor             = new WriteExecutor();
         $this->criteriaPreparer     = new CriteriaPreparer($this->dm, $this->pb, $this->class, $this->cm);
         $this->collectionLoader     = new CollectionLoader($this->dm, $this->uow, $this->hydratorFactory, $this->criteriaPreparer, $this->cm);
         $this->shardKeyQueryBuilder = new ShardKeyQueryBuilder($this->dm, $this->uow, $this->class, $this->criteriaPreparer);
@@ -216,7 +209,7 @@ final class DocumentPersister
 
         try {
             assert($this->collection instanceof Collection);
-            $this->executor->insertMany(new InsertMany($this->collection, $inserts, $options));
+            $this->collection->insertMany($inserts, $options);
         } catch (DriverException $e) {
             $this->queuedInserts = [];
 
@@ -325,7 +318,7 @@ final class DocumentPersister
 
         assert($this->collection instanceof Collection);
         try {
-            $this->executor->updateOne(new UpdateOne($this->collection, $criteria, $data, $options));
+            $this->collection->updateOne($criteria, $data, $options);
 
             return;
         } catch (BulkWriteException $e) {
@@ -334,7 +327,7 @@ final class DocumentPersister
             }
         }
 
-        $this->executor->updateOne(new UpdateOne($this->collection, $criteria, ['$set' => new stdClass()], $options));
+        $this->collection->updateOne($criteria, ['$set' => new stdClass()], $options);
     }
 
     /**
@@ -389,7 +382,7 @@ final class DocumentPersister
             $options = $this->getWriteOptions($options);
 
             assert($this->collection instanceof Collection);
-            $result = $this->executor->updateOne(new UpdateOne($this->collection, $query, $update, $options));
+            $result = $this->collection->updateOne($query, $update, $options);
 
             if (($this->class->isVersioned || $this->class->isLockable) && $result->getModifiedCount() !== 1) {
                 throw LockException::lockFailed($document);
@@ -430,7 +423,7 @@ final class DocumentPersister
         $options = $this->getWriteOptions($options);
 
         assert($this->collection instanceof Collection);
-        $result = $this->executor->deleteOne(new DeleteOne($this->collection, $query, $options));
+        $result = $this->collection->deleteOne($query, $options);
 
         if (($this->class->isVersioned || $this->class->isLockable) && ! $result->getDeletedCount()) {
             throw LockException::lockFailed($document);

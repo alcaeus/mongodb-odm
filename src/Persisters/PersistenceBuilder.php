@@ -46,7 +46,9 @@ final class PersistenceBuilder
     private UnitOfWork $uow;
 
     /**
-     * Collections covered by the values built so far, only tracked inside {@see self::build()}.
+     * Collections whose contents are part of the values built so far. The prepare*
+     * methods add to it through {@see self::markWritten()}, but only inside
+     * {@see self::build()}.
      *
      * @var array<int, PersistentCollectionInterface<array-key, object>>|null
      */

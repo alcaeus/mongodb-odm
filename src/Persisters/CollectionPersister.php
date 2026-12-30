@@ -9,8 +9,6 @@ use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ODM\MongoDB\LockException;
 use Doctrine\ODM\MongoDB\Mapping\ClassMetadata;
 use Doctrine\ODM\MongoDB\PersistentCollection\PersistentCollectionInterface;
-use Doctrine\ODM\MongoDB\Persisters\Write\UpdateOne;
-use Doctrine\ODM\MongoDB\Persisters\Write\WriteExecutor;
 use Doctrine\ODM\MongoDB\UnitOfWork;
 use Doctrine\ODM\MongoDB\Utility\CollectionHelper;
 use LogicException;
@@ -43,11 +41,8 @@ use function str_starts_with;
  */
 final class CollectionPersister
 {
-    private WriteExecutor $executor;
-
     public function __construct(private DocumentManager $dm, private PersistenceBuilder $pb, private UnitOfWork $uow)
     {
-        $this->executor = new WriteExecutor();
     }
 
     /**
@@ -442,13 +437,16 @@ final class CollectionPersister
         }
 
         $collection = $this->dm->getDocumentCollection($className);
-        $result     = $this->executor->updateOne(new UpdateOne($collection, $query, $newObj, $options));
+        $result     = $collection->updateOne($query, $newObj, $options);
         if ($class->isVersioned && ! $result->getMatchedCount()) {
             throw LockException::lockFailed($document);
         }
     }
 
     /**
+     * Builds part of an update and marks the collections it contains as no longer
+     * pending, as the write that follows stores them.
+     *
      * @param Closure(): T $callback
      *
      * @return T
