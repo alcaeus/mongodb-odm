@@ -40,6 +40,14 @@ changed, for anyone calling it directly despite the annotation:
   `getDocumentLoader()` and `setDocumentPersister()` have been removed from
   `UnitOfWork`.
 
+## Document loading has moved out of `UnitOfWork`
+
+- The `@internal` methods `loadCollection()`, `initializeObject()` and
+  `isUninitializedObject()` have been removed from `UnitOfWork`. Use
+  `DocumentManager::initializeObject()` and
+  `DocumentManager::isUninitializedObject()` instead.
+- The `UnitOfWork` constructor no longer takes a `HydratorFactory`.
+
 ## Regenerate hydrators
 
 Generated hydrators call `@internal` methods that have moved. If you generate
