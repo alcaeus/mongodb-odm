@@ -159,15 +159,13 @@ final class ObjectLoader
     /** Initializes a lazy loading proxy or persistent collection. */
     public function initializeObject(object $obj): void
     {
-        if ($obj instanceof InternalProxy && $obj->__isInitialized() === false) {
-            $obj->__load();
-        } elseif ($obj instanceof GhostObjectInterface && $obj->isProxyInitialized() === false) {
-            $obj->initializeProxy();
-        } elseif ($obj instanceof PersistentCollectionInterface) {
-            $obj->initialize();
-        } elseif (PHP_VERSION_ID >= 80400) {
-            $this->dm->getClassMetadata($obj::class)->reflClass->initializeLazyObject($obj);
-        }
+        match (true) {
+            $obj instanceof InternalProxy => $obj->__load(),
+            $obj instanceof GhostObjectInterface => $obj->initializeProxy(),
+            $obj instanceof PersistentCollectionInterface => $obj->initialize(),
+            PHP_VERSION_ID >= 80400 => $this->dm->getClassMetadata($obj::class)->reflClass->initializeLazyObject($obj),
+            default => null,
+        };
     }
 
     public function isUninitializedObject(object $obj): bool
